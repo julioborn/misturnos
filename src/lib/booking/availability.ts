@@ -3,6 +3,7 @@ import { utcToLocal } from "@/lib/time/argentina";
 
 export type BookingSlot = {
   startsAt: string;
+  endsAt: string;
   startTime: string;
   endTime: string;
   price: string;
@@ -28,6 +29,7 @@ export async function fetchAvailability(courtId: string, date: string): Promise<
     const { time: endTime } = utcToLocal(new Date(slot.ends_at));
     return {
       startsAt: slot.starts_at,
+      endsAt: slot.ends_at,
       startTime,
       endTime,
       price: formatPrice(slot.price),

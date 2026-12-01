@@ -25,6 +25,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const tabs = [
     { href: "/panel", label: "Agenda" },
     { href: "/panel/canchas", label: "Canchas" },
+    { href: "/panel/torneos", label: "Torneos" },
     { href: "/panel/jugadores", label: "Jugadores" },
     ...(role === "owner" ? [{ href: "/panel/staff", label: "Staff" }] : []),
     { href: "/panel/configuracion", label: "Config" },

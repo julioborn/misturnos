@@ -18,6 +18,33 @@ export async function createBookingAction(courtId: string, startsAt: string) {
   return { error: error?.message ?? null };
 }
 
+export async function registerPairAction(tournamentId: string, formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Tenés que iniciar sesión" };
+
+  const partnerName = String(formData.get("partner_name") ?? "").trim();
+  const partnerPhone = String(formData.get("partner_phone") ?? "").trim() || null;
+  if (!partnerName) return { error: "Ingresá el nombre de tu compañero/a" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, phone")
+    .eq("id", user.id)
+    .single();
+
+  const { error } = await supabase.from("tournament_pairs").insert({
+    tournament_id: tournamentId,
+    captain_user_id: user.id,
+    captain_name: profile?.full_name ?? "Jugador",
+    captain_phone: profile?.phone ?? null,
+    partner_name: partnerName,
+    partner_phone: partnerPhone,
+  });
+
+  return { error: error?.message ?? null };
+}
+
 export async function cancelBookingAction(bookingId: string) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_booking", { p_booking: bookingId });

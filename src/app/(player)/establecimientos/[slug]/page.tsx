@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, MapPin } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { todayLocal } from "@/lib/time/argentina";
 import { fetchAvailability } from "@/lib/booking/availability";
@@ -48,6 +48,12 @@ export default async function EstablishmentPage({
 
   const image = establishment.photos?.[0] ?? establishment.logo_url ?? null;
 
+  const { count: tournamentCount } = await supabase
+    .from("tournaments")
+    .select("id", { count: "exact", head: true })
+    .eq("establishment_id", establishment.id)
+    .neq("status", "draft");
+
   return (
     <div
       className="mx-auto flex max-w-2xl flex-col gap-5 bg-[#F2F2F7] p-4 sm:p-6"
@@ -80,6 +86,17 @@ export default async function EstablishmentPage({
           )}
         </div>
       </div>
+
+      {!!tournamentCount && (
+        <Link
+          href={`/establecimientos/${slug}/torneos`}
+          className="flex touch-manipulation items-center gap-2 rounded-2xl bg-white p-3 shadow-[0_1px_3px_rgba(0,0,0,0.06)] active:bg-[#F2F2F7]"
+        >
+          <Trophy className="size-5 shrink-0 text-[#111111]" />
+          <span className="flex-1 text-[15px] font-medium text-[#111111]">Torneos</span>
+          <ChevronRight className="size-5 shrink-0 text-[#636366]" />
+        </Link>
+      )}
 
       <BookingScreen
         courts={courts}

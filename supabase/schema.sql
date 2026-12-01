@@ -178,6 +178,44 @@ create table public.court_conflicts (
 create index on public.court_conflicts (conflicts_with);
 
 -- ---------------------------------------------------------------------
+-- Torneos de eliminación directa (parejas fijas, por ahora pádel).
+-- Cada partido, al programarse, ocupa una fila real de "bookings" (más
+-- abajo) — así bloquea esa cancha+horario para reservas normales usando
+-- la misma mecánica (incluidos los triggers de superposición/conflicto).
+-- ---------------------------------------------------------------------
+create type tournament_status as enum ('draft', 'open', 'closed', 'in_progress', 'completed', 'cancelled');
+
+create table public.tournaments (
+  id uuid primary key default gen_random_uuid(),
+  establishment_id uuid not null references public.establishments(id) on delete cascade,
+  name text not null,
+  sport sport_type not null default 'padel',
+  max_pairs int not null check (max_pairs in (4, 8, 16, 32)),
+  entry_fee numeric(10,2),
+  tournament_date date,
+  status tournament_status not null default 'draft',
+  created_at timestamptz not null default now()
+);
+create index on public.tournaments (establishment_id);
+
+-- Parejas anotadas. captain_name/captain_phone son copia del perfil al
+-- anotarse (igual que bookings.guest_name) para sobrevivir al borrado de
+-- cuenta del capitán; el compañero no necesita cuenta en la app.
+create table public.tournament_pairs (
+  id uuid primary key default gen_random_uuid(),
+  tournament_id uuid not null references public.tournaments(id) on delete cascade,
+  captain_user_id uuid references auth.users(id) on delete set null,
+  captain_name text not null,
+  captain_phone text,
+  partner_name text not null,
+  partner_phone text,
+  seed int,
+  status text not null default 'registered' check (status in ('registered', 'withdrawn')),
+  created_at timestamptz not null default now()
+);
+create index on public.tournament_pairs (tournament_id);
+
+-- ---------------------------------------------------------------------
 -- Reservas y bloqueos (un bloqueo es una reserva con status 'blocked')
 -- ---------------------------------------------------------------------
 create table public.bookings (
@@ -195,6 +233,7 @@ create table public.bookings (
   note text,
   reminded_at timestamptz,
   cancelled_at timestamptz,
+  tournament_id uuid references public.tournaments(id) on delete set null,  -- si el turno es un partido de torneo
   created_at timestamptz not null default now(),
   check (ends_at > starts_at),
   -- Imposible tener dos turnos activos superpuestos en la misma cancha.
@@ -206,6 +245,25 @@ create table public.bookings (
 create index on public.bookings (court_id, starts_at);
 create index on public.bookings (user_id, starts_at);
 create index on public.bookings (establishment_id, starts_at);
+
+-- Partidos del cuadro. round=1 es la primera ronda; match_number es
+-- 1-indexado dentro de cada ronda. El ganador de match (round, n) avanza
+-- al partido (round+1, ceil(n/2)) como pair_a si n es impar, pair_b si es
+-- par — ver src/lib/tournament/bracket.ts.
+create table public.tournament_matches (
+  id uuid primary key default gen_random_uuid(),
+  tournament_id uuid not null references public.tournaments(id) on delete cascade,
+  round int not null,
+  match_number int not null,
+  pair_a_id uuid references public.tournament_pairs(id) on delete set null,
+  pair_b_id uuid references public.tournament_pairs(id) on delete set null,
+  winner_pair_id uuid references public.tournament_pairs(id) on delete set null,
+  is_bye boolean not null default false,
+  booking_id uuid references public.bookings(id) on delete set null,
+  score text,
+  unique (tournament_id, round, match_number)
+);
+create index on public.tournament_matches (tournament_id);
 
 -- establishment_id siempre se deriva de la cancha (evita inconsistencias).
 create or replace function public.bookings_set_establishment()
@@ -569,6 +627,9 @@ alter table public.courts                      enable row level security;
 alter table public.court_hours                 enable row level security;
 alter table public.court_prices                enable row level security;
 alter table public.court_conflicts             enable row level security;
+alter table public.tournaments                 enable row level security;
+alter table public.tournament_pairs            enable row level security;
+alter table public.tournament_matches          enable row level security;
 alter table public.bookings                    enable row level security;
 alter table public.establishment_player_blocks enable row level security;
 alter table public.notifications               enable row level security;
@@ -639,6 +700,69 @@ create policy conflicts_write on public.court_conflicts for all
                   where c.id = court_id and public.is_member(c.establishment_id, true)))
   with check (exists (select 1 from public.courts c
                        where c.id = court_id and public.is_member(c.establishment_id, true)));
+
+-- tournaments: cualquiera ve los publicados (status <> 'draft') de un
+-- establecimiento activo; dueño/staff ven y editan todo lo suyo (sin
+-- owner_only — a diferencia de canchas/horarios, acá el staff también
+-- puede administrar).
+create policy tournaments_select on public.tournaments for select
+  using (
+    (status <> 'draft' and exists (select 1 from public.establishments e where e.id = establishment_id and e.active))
+    or public.is_member(establishment_id)
+  );
+create policy tournaments_write on public.tournaments for all
+  using (public.is_member(establishment_id))
+  with check (public.is_member(establishment_id));
+
+-- tournament_pairs: un jugador puede anotar su propia pareja (captain_user_id
+-- = auth.uid()); dueño/staff pueden anotar parejas manuales (walk-ins) y
+-- administrar cualquiera del torneo.
+create policy tournament_pairs_select on public.tournament_pairs for select
+  using (
+    exists (
+      select 1 from public.tournaments t
+      where t.id = tournament_id
+        and (
+          (t.status <> 'draft' and exists (select 1 from public.establishments e where e.id = t.establishment_id and e.active))
+          or public.is_member(t.establishment_id)
+        )
+    )
+  );
+create policy tournament_pairs_insert on public.tournament_pairs for insert
+  with check (
+    captain_user_id = auth.uid()
+    or exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id))
+  );
+create policy tournament_pairs_update on public.tournament_pairs for update
+  using (
+    captain_user_id = auth.uid()
+    or exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id))
+  )
+  with check (
+    captain_user_id = auth.uid()
+    or exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id))
+  );
+create policy tournament_pairs_delete on public.tournament_pairs for delete
+  using (
+    captain_user_id = auth.uid()
+    or exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id))
+  );
+
+-- tournament_matches: el cuadro es público una vez generado; solo dueño/staff lo arman y cargan resultados.
+create policy tournament_matches_select on public.tournament_matches for select
+  using (
+    exists (
+      select 1 from public.tournaments t
+      where t.id = tournament_id
+        and (
+          (t.status <> 'draft' and exists (select 1 from public.establishments e where e.id = t.establishment_id and e.active))
+          or public.is_member(t.establishment_id)
+        )
+    )
+  );
+create policy tournament_matches_write on public.tournament_matches for all
+  using (exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id)))
+  with check (exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id)));
 
 -- bookings: el jugador ve las suyas; el dueño/staff ven todas las de su establecimiento.
 -- Los jugadores reservan y cancelan SOLO vía create_booking / cancel_booking.
