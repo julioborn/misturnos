@@ -5,6 +5,7 @@ import { getActiveEstablishment } from "@/lib/panel/establishment";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { CardLink } from "@/components/ui/card-link";
 
 export default async function CanchasPage() {
   const { establishment, role } = await getActiveEstablishment();
@@ -31,7 +32,7 @@ export default async function CanchasPage() {
 
       <div className="flex flex-col gap-2">
         {(courts ?? []).map((c) => (
-          <Link key={c.id} href={`/panel/canchas/${c.id}`}>
+          <CardLink key={c.id} href={`/panel/canchas/${c.id}`}>
             <Card className="flex-row items-center justify-between gap-3 px-4 py-3.5">
               <div className="flex flex-col">
                 <span className="text-base font-semibold">{c.name}</span>
@@ -44,7 +45,7 @@ export default async function CanchasPage() {
                 {c.active ? "Activa" : "Inactiva"}
               </Badge>
             </Card>
-          </Link>
+          </CardLink>
         ))}
 
         {(courts ?? []).length === 0 && (

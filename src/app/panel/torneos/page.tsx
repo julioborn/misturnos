@@ -5,6 +5,7 @@ import { getActiveEstablishment } from "@/lib/panel/establishment";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { CardLink } from "@/components/ui/card-link";
 
 const STATUS_LABEL: Record<string, string> = {
   draft: "Borrador",
@@ -38,7 +39,7 @@ export default async function TorneosPage() {
 
       <div className="flex flex-col gap-2">
         {(tournaments ?? []).map((t) => (
-          <Link key={t.id} href={`/panel/torneos/${t.id}`}>
+          <CardLink key={t.id} href={`/panel/torneos/${t.id}`}>
             <Card className="flex-row items-center justify-between gap-3 px-4 py-3">
               <div className="flex flex-col">
                 <span className="font-medium">{t.name}</span>
@@ -51,7 +52,7 @@ export default async function TorneosPage() {
                 <ChevronRight className="size-4 text-muted-foreground" />
               </div>
             </Card>
-          </Link>
+          </CardLink>
         ))}
 
         {(tournaments ?? []).length === 0 && (

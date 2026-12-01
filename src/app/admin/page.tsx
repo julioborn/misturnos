@@ -64,7 +64,10 @@ export default async function AdminEstablishmentsPage() {
           const toggle = toggleActive.bind(null, est.id, !est.active);
           return (
             <Card key={est.id} className="flex-row items-center justify-between gap-3 px-4 py-3">
-              <Link href={`/admin/${est.id}`} className="flex flex-1 items-center gap-2">
+              <Link
+                href={`/admin/${est.id}`}
+                className="flex flex-1 touch-manipulation items-center gap-2 transition-opacity duration-100 active:opacity-60"
+              >
                 <div className="flex flex-col">
                   <span className="font-medium">{est.name}</span>
                   <span className="text-xs text-muted-foreground">
