@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck, LayoutDashboard } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions";
 import { PlayerTopNav, PlayerBottomNav } from "@/components/player/player-nav";
 import { PushRegistration } from "@/components/player/push-registration";
 import { PullToRefresh } from "@/components/pull-to-refresh";
@@ -49,11 +48,9 @@ export default async function PlayerLayout({ children }: { children: React.React
               <span className="hidden sm:inline">Panel</span>
             </Button>
           )}
-          <form action={signOut}>
-            <Button variant="ghost" size="sm">
-              Salir
-            </Button>
-          </form>
+          <Button variant="ghost" size="sm" render={<Link href="/logout" />}>
+            Salir
+          </Button>
         </div>
       </header>
 

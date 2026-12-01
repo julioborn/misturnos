@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { User } from "lucide-react";
 import { getActiveEstablishment } from "@/lib/panel/establishment";
-import { signOut } from "@/app/actions";
 import { switchEstablishment } from "./switch-actions";
 import { Button } from "@/components/ui/button";
 import { PanelNav } from "@/components/panel/panel-nav";
@@ -15,9 +14,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     return (
       <div className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
         <p className="text-sm text-muted-foreground">No sos miembro de ningún establecimiento todavía.</p>
-        <form action={signOut}>
-          <Button variant="outline">Cerrar sesión</Button>
-        </form>
+        <Button variant="outline" render={<Link href="/logout" />}>
+          Cerrar sesión
+        </Button>
       </div>
     );
   }
@@ -64,11 +63,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <User className="size-4" />
             <span className="hidden sm:inline">Jugador</span>
           </Button>
-          <form action={signOut}>
-            <Button variant="ghost" size="sm">
-              Salir
-            </Button>
-          </form>
+          <Button variant="ghost" size="sm" render={<Link href="/logout" />}>
+            Salir
+          </Button>
         </div>
       </header>
 
