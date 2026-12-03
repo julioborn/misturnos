@@ -10,10 +10,10 @@ export async function signUp(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!fullName || !dni || !email || !password) {
+  if (!fullName || !email || !password) {
     redirect(`/register?error=${encodeURIComponent("Completá todos los campos")}`);
   }
-  if (!/^\d{7,8}$/.test(dni)) {
+  if (dni && !/^\d{7,8}$/.test(dni)) {
     redirect(`/register?error=${encodeURIComponent("El DNI tiene que tener 7 u 8 números, sin puntos")}`);
   }
 
@@ -23,7 +23,7 @@ export async function signUp(formData: FormData) {
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: fullName, phone, dni },
+    user_metadata: { full_name: fullName, phone, ...(dni ? { dni } : {}) },
   });
 
   if (createError) {

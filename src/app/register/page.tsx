@@ -28,7 +28,7 @@ export default async function RegisterPage({
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Creá tu cuenta</CardTitle>
             <CardDescription>
-              Con una cuenta reservás en cualquier cancha asociada. Vas a entrar con tu DNI.
+              Con una cuenta reservás en cualquier cancha asociada.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -44,25 +44,24 @@ export default async function RegisterPage({
                 <Input id="full_name" name="full_name" required autoComplete="name" />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="dni">DNI</Label>
-                <Input
-                  id="dni"
-                  type="text"
-                  inputMode="numeric"
-                  name="dni"
-                  placeholder="Sin puntos"
-                  required
-                  pattern="\d{7,8}"
-                  title="7 u 8 números, sin puntos"
-                />
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" name="email" required autoComplete="email" />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="phone">Teléfono (opcional)</Label>
                 <Input id="phone" type="tel" name="phone" autoComplete="tel" />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" name="email" placeholder="Para avisos, no para entrar" required autoComplete="email" />
+                <Label htmlFor="dni">DNI (opcional)</Label>
+                <Input
+                  id="dni"
+                  type="text"
+                  inputMode="numeric"
+                  name="dni"
+                  placeholder="Para que el club te identifique"
+                  pattern="\d{7,8}"
+                  title="7 u 8 números, sin puntos"
+                />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="password">Contraseña</Label>

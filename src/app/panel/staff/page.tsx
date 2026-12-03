@@ -79,7 +79,7 @@ export default async function StaffPage({
             <Input id="full_name" name="full_name" required />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="dni">DNI (para entrar)</Label>
+            <Label htmlFor="dni">DNI</Label>
             <Input id="dni" name="dni" inputMode="numeric" placeholder="Sin puntos" required pattern="\d{7,8}" />
           </div>
           <div className="flex flex-col gap-1.5">

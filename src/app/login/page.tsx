@@ -44,13 +44,11 @@ export default async function LoginPage({
             <form action={signIn} className="flex flex-col gap-4">
               <input type="hidden" name="next" value={next ?? "/"} />
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="dni">DNI</Label>
+                <Label htmlFor="email">Email</Label>
                 <Input
-                  id="dni"
-                  type="text"
-                  inputMode="numeric"
-                  name="dni"
-                  placeholder="Sin puntos"
+                  id="email"
+                  type="email"
+                  name="email"
                   required
                   autoComplete="username"
                 />

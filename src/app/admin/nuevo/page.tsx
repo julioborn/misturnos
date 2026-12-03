@@ -69,7 +69,7 @@ export default async function NuevoEstablecimientoPage({
               <Input id="owner_full_name" name="owner_full_name" required />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="owner_dni">DNI (para entrar)</Label>
+              <Label htmlFor="owner_dni">DNI</Label>
               <Input
                 id="owner_dni"
                 name="owner_dni"
