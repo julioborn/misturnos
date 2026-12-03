@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { User } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -30,11 +29,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <User className="size-4" />
             <span className="hidden sm:inline">Jugador</span>
           </Button>
-          <form action={signOut}>
-            <Button variant="ghost" size="sm">
-              Salir
-            </Button>
-          </form>
+          <Button variant="ghost" size="sm" render={<Link href="/logout" />}>
+            Salir
+          </Button>
         </div>
       </header>
       <main className="flex-1 px-4 py-4">{children}</main>

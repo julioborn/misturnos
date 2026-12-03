@@ -34,17 +34,6 @@ export default async function NuevoEstablecimientoPage({
               <Input id="name" name="name" placeholder="Padel Club Río" required />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="slug">Slug</Label>
-              <Input
-                id="slug"
-                name="slug"
-                placeholder="padel-club-rio"
-                required
-                pattern="[a-z0-9-]+"
-                title="Solo minúsculas, números y guiones"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
               <Label htmlFor="address">Dirección (opcional)</Label>
               <Input id="address" name="address" />
             </div>

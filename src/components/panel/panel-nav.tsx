@@ -16,7 +16,7 @@ export function PanelNav({ tabs }: { tabs: { href: string; label: string }[] }) 
             key={t.href}
             href={t.href}
             className={cn(
-              "flex-1 whitespace-nowrap border-b-2 px-3 py-2.5 text-center font-medium",
+              "flex-1 touch-manipulation whitespace-nowrap border-b-2 px-3 py-2.5 text-center font-medium transition-colors duration-100 active:opacity-60",
               active
                 ? "border-foreground text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground",

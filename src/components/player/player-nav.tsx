@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, CalendarCheck, Bell } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Home, CalendarCheck, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/", label: "Inicio", icon: Home },
   { href: "/mis-turnos", label: "Mis turnos", icon: CalendarCheck },
-  { href: "/notificaciones", label: "Avisos", icon: Bell },
+  { href: "/cuenta", label: "Mi cuenta", icon: UserCircle },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -20,11 +19,11 @@ function isActive(pathname: string, href: string) {
 // si un ancestro tiene backdrop-filter/transform (como el blur del header),
 // se convierte en el contenedor de los elementos `fixed`, y esta barra
 // termina pegada ahí en vez de al fondo real de la pantalla.
-export function PlayerBottomNav({ unreadCount }: { unreadCount: number }) {
+export function PlayerBottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-background/80 [html[data-platform='ios']_&]:pb-[env(safe-area-inset-bottom)] backdrop-blur supports-backdrop-filter:bg-background/60 sm:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[#E5E5EA] bg-[#F2F2F7]/80 [html[data-platform='ios']_&]:pb-[env(safe-area-inset-bottom)] backdrop-blur supports-backdrop-filter:bg-[#F2F2F7]/60 sm:hidden">
       {ITEMS.map((item) => {
         const active = isActive(pathname, item.href);
         const Icon = item.icon;
@@ -33,18 +32,11 @@ export function PlayerBottomNav({ unreadCount }: { unreadCount: number }) {
             key={item.href}
             href={item.href}
             className={cn(
-              "relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-medium",
-              active ? "text-primary" : "text-muted-foreground",
+              "relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-medium transition-colors duration-100 active:opacity-60",
+              active ? "text-[#111111]" : "text-[#636366]",
             )}
           >
-            <span className="relative">
-              <Icon className="size-5" />
-              {item.href === "/notificaciones" && unreadCount > 0 && (
-                <Badge className="absolute -right-2 -top-1.5 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]">
-                  {unreadCount}
-                </Badge>
-              )}
-            </span>
+            <Icon className="size-5" />
             {item.label}
           </Link>
         );
@@ -54,7 +46,7 @@ export function PlayerBottomNav({ unreadCount }: { unreadCount: number }) {
 }
 
 // Nav horizontal para desktop, va adentro del header.
-export function PlayerTopNav({ unreadCount }: { unreadCount: number }) {
+export function PlayerTopNav() {
   const pathname = usePathname();
 
   return (
@@ -73,11 +65,6 @@ export function PlayerTopNav({ unreadCount }: { unreadCount: number }) {
           >
             <Icon className="size-4" />
             {item.label}
-            {item.href === "/notificaciones" && unreadCount > 0 && (
-              <Badge className="h-4 min-w-4 justify-center rounded-full px-1 text-[10px]">
-                {unreadCount}
-              </Badge>
-            )}
           </Link>
         );
       })}

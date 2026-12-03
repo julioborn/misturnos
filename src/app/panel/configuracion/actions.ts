@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveEstablishment } from "@/lib/panel/establishment";
+import { uploadEstablishmentPhotoFile } from "@/lib/storage/establishment-photo";
 
 export async function updateEstablishmentProfile(formData: FormData) {
   const { establishment, role } = await getActiveEstablishment();
@@ -27,5 +28,19 @@ export async function updateEstablishmentProfile(formData: FormData) {
   }
 
   revalidatePath("/panel/configuracion");
+  redirect("/panel/configuracion?ok=1");
+}
+
+export async function uploadEstablishmentPhoto(formData: FormData) {
+  const { establishment, role } = await getActiveEstablishment();
+  if (!establishment || role !== "owner") redirect("/panel");
+
+  const { error } = await uploadEstablishmentPhotoFile(establishment.id, formData);
+  if (error) {
+    redirect(`/panel/configuracion?error=${encodeURIComponent(error)}`);
+  }
+
+  revalidatePath("/panel/configuracion");
+  revalidatePath("/");
   redirect("/panel/configuracion?ok=1");
 }
