@@ -28,7 +28,7 @@ export default async function EstablishmentPage({
 
   const { data: courts } = await supabase
     .from("courts")
-    .select("id,name,sport,variant")
+    .select("id,name,sport,variant,default_price")
     .eq("establishment_id", establishment.id)
     .eq("active", true)
     .order("sort_order");

@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { todayLocal, addDaysLocal, weekdayOfLocalDate } from "@/lib/time/argentina";
-import { SPORT_META, sportLabel, sportEmoji } from "@/lib/sports";
+import { SPORT_META, sportLabel, sportEmoji, sportColor } from "@/lib/sports";
 import { WeekStrip, type WeekDay } from "@/components/player/week-strip";
 import { BookingSlots, type BookingSlot } from "@/components/player/booking-slots";
 import { getAvailabilityAction } from "@/app/(player)/actions";
@@ -14,7 +14,11 @@ function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-type Court = { id: string; name: string; sport: string; variant: string | null };
+type Court = { id: string; name: string; sport: string; variant: string | null; default_price: number };
+
+function formatPrice(price: number) {
+  return new Intl.NumberFormat("es-AR").format(Math.round(price));
+}
 
 export function BookingScreen({
   courts,
@@ -91,10 +95,11 @@ export function BookingScreen({
                 key={s}
                 type="button"
                 onClick={() => selectSport(s)}
+                style={isSelected ? { backgroundColor: sportColor(s) } : undefined}
                 className={cn(
                   "flex h-20 flex-1 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl transition-all duration-100 ease-out active:scale-95",
                   isSelected
-                    ? "bg-[#111111] text-white"
+                    ? "text-white"
                     : "bg-white text-[#111111] shadow-[0_1px_3px_rgba(0,0,0,0.06)] active:bg-[#E5E5EA]",
                 )}
               >
@@ -116,7 +121,7 @@ export function BookingScreen({
               type="button"
               onClick={() => reload(c.id, date)}
               className={cn(
-                "flex h-16 min-w-[110px] flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl px-4 transition-all duration-100 ease-out active:scale-95",
+                "flex h-20 min-w-[110px] flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl px-4 py-2 transition-all duration-100 ease-out active:scale-95",
                 isSelected
                   ? "bg-[#111111] text-white"
                   : "bg-white text-[#111111] shadow-[0_1px_3px_rgba(0,0,0,0.06)] active:bg-[#E5E5EA]",
@@ -128,6 +133,9 @@ export function BookingScreen({
                   {subtitle}
                 </span>
               )}
+              <span className={cn("text-[11px] font-medium", isSelected ? "text-white/70" : "text-[#636366]")}>
+                desde ${formatPrice(c.default_price)}
+              </span>
             </button>
           );
         })}

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { SPORT_META } from "@/lib/sports";
 
 export const SPORTS = [
-  { key: "all" as const, label: "Todo", emoji: "▦" },
+  { key: "all" as const, label: "Todo", emoji: "▦", color: "#111111" },
   { key: "padel" as const, ...SPORT_META.padel },
   { key: "futbol" as const, ...SPORT_META.futbol },
   { key: "basquet" as const, ...SPORT_META.basquet },
@@ -29,9 +29,10 @@ export function SportFilter({
             key={sport.key}
             type="button"
             onClick={() => onSelect(sport.key)}
+            style={active ? { backgroundColor: sport.color } : undefined}
             className={cn(
               "flex touch-manipulation flex-col items-center justify-center gap-1.5 rounded-[20px] py-4 shadow-[0_1px_3px_rgba(0,0,0,0.06)] transition-all duration-100 ease-out active:scale-95",
-              active ? "bg-[#111111] text-white" : "bg-white text-[#111111] active:bg-[#E5E5EA]",
+              active ? "text-white" : "bg-white text-[#111111] active:bg-[#E5E5EA]",
             )}
           >
             <span className="text-[32px] leading-none">{sport.emoji}</span>
