@@ -93,8 +93,11 @@ export function BookingSlots({
                     : "border-transparent bg-[#F2F2F7] text-[#9a9a9e]",
               )}
             >
-              <span className="text-[18px] font-bold [font-variant-numeric:tabular-nums]">
-                {slot.startTime}
+              <span className="flex flex-col items-center gap-0.5">
+                <span className="text-[18px] font-bold [font-variant-numeric:tabular-nums]">
+                  {slot.startTime}
+                </span>
+                {!slot.isFree && <span className="text-[11px] font-medium">Ocupado</span>}
               </span>
               {isSelected && <Check className="size-4 shrink-0" />}
             </button>
