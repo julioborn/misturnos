@@ -183,7 +183,12 @@ create index on public.court_conflicts (conflicts_with);
 -- abajo) — así bloquea esa cancha+horario para reservas normales usando
 -- la misma mecánica (incluidos los triggers de superposición/conflicto).
 -- ---------------------------------------------------------------------
-create type tournament_status as enum ('draft', 'open', 'closed', 'in_progress', 'completed', 'cancelled');
+-- 'groups' = fase de grupos en juego (entre 'closed' y 'in_progress'),
+-- solo aplica cuando tournaments.format = 'groups'.
+create type tournament_status as enum ('draft', 'open', 'closed', 'groups', 'in_progress', 'completed', 'cancelled');
+-- 'knockout' = llave directa desde el arranque; 'groups' = fase de grupos
+-- (todos contra todos dentro de cada grupo) y luego llave con los clasificados.
+create type tournament_format as enum ('knockout', 'groups');
 
 create table public.tournaments (
   id uuid primary key default gen_random_uuid(),
@@ -194,9 +199,20 @@ create table public.tournaments (
   entry_fee numeric(10,2),
   tournament_date date,
   status tournament_status not null default 'draft',
+  format tournament_format not null default 'knockout',
+  advance_per_group int,  -- cuántas parejas clasifican por grupo (se fija al sortear los grupos)
   created_at timestamptz not null default now()
 );
 create index on public.tournaments (establishment_id);
+
+-- Grupos de la fase de todos-contra-todos (solo cuando tournaments.format = 'groups').
+create table public.tournament_groups (
+  id uuid primary key default gen_random_uuid(),
+  tournament_id uuid not null references public.tournaments(id) on delete cascade,
+  name text not null,  -- "Grupo A", "Grupo B", ...
+  created_at timestamptz not null default now()
+);
+create index on public.tournament_groups (tournament_id);
 
 -- Parejas anotadas. captain_name/captain_phone son copia del perfil al
 -- anotarse (igual que bookings.guest_name) para sobrevivir al borrado de
@@ -210,6 +226,7 @@ create table public.tournament_pairs (
   partner_name text not null,
   partner_phone text,
   seed int,
+  group_id uuid references public.tournament_groups(id) on delete set null,
   status text not null default 'registered' check (status in ('registered', 'withdrawn')),
   created_at timestamptz not null default now()
 );
@@ -246,13 +263,22 @@ create index on public.bookings (court_id, starts_at);
 create index on public.bookings (user_id, starts_at);
 create index on public.bookings (establishment_id, starts_at);
 
--- Partidos del cuadro. round=1 es la primera ronda; match_number es
--- 1-indexado dentro de cada ronda. El ganador de match (round, n) avanza
--- al partido (round+1, ceil(n/2)) como pair_a si n es impar, pair_b si es
--- par — ver src/lib/tournament/bracket.ts.
+-- 'group' = partido de todos-contra-todos dentro de un grupo (round=0,
+-- sin avance automático); 'knockout' = partido de llave (como siempre).
+create type tournament_match_phase as enum ('group', 'knockout');
+
+-- Partidos del cuadro (phase='knockout'): round=1 es la primera ronda;
+-- match_number es 1-indexado dentro de cada ronda. El ganador de match
+-- (round, n) avanza al partido (round+1, ceil(n/2)) como pair_a si n es
+-- impar, pair_b si es par — ver src/lib/tournament/bracket.ts.
+-- Partidos de grupo (phase='group'): round=0, match_number correlativo
+-- único por torneo (no colisiona con los round>=1 de la llave); no
+-- avanzan solos, se usan para calcular la tabla de posiciones del grupo.
 create table public.tournament_matches (
   id uuid primary key default gen_random_uuid(),
   tournament_id uuid not null references public.tournaments(id) on delete cascade,
+  phase tournament_match_phase not null default 'knockout',
+  group_id uuid references public.tournament_groups(id) on delete cascade,
   round int not null,
   match_number int not null,
   pair_a_id uuid references public.tournament_pairs(id) on delete set null,
@@ -261,6 +287,8 @@ create table public.tournament_matches (
   is_bye boolean not null default false,
   booking_id uuid references public.bookings(id) on delete set null,
   score text,
+  sets_a int,  -- opcional, solo fase de grupos: para desempatar por diferencia de sets
+  sets_b int,
   unique (tournament_id, round, match_number)
 );
 create index on public.tournament_matches (tournament_id);
@@ -628,6 +656,7 @@ alter table public.court_hours                 enable row level security;
 alter table public.court_prices                enable row level security;
 alter table public.court_conflicts             enable row level security;
 alter table public.tournaments                 enable row level security;
+alter table public.tournament_groups           enable row level security;
 alter table public.tournament_pairs            enable row level security;
 alter table public.tournament_matches          enable row level security;
 alter table public.bookings                    enable row level security;
@@ -713,6 +742,16 @@ create policy tournaments_select on public.tournaments for select
 create policy tournaments_write on public.tournaments for all
   using (public.is_member(establishment_id))
   with check (public.is_member(establishment_id));
+
+-- tournament_groups: mismo criterio que tournament_matches (público una vez
+-- generado, solo dueño/staff lo arman).
+create policy tournament_groups_select on public.tournament_groups for select
+  using (exists (select 1 from public.tournaments t where t.id = tournament_id
+    and ((t.status <> 'draft' and exists (select 1 from public.establishments e where e.id = t.establishment_id and e.active))
+         or public.is_member(t.establishment_id))));
+create policy tournament_groups_write on public.tournament_groups for all
+  using (exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id)))
+  with check (exists (select 1 from public.tournaments t where t.id = tournament_id and public.is_member(t.establishment_id)));
 
 -- tournament_pairs: un jugador puede anotar su propia pareja (captain_user_id
 -- = auth.uid()); dueño/staff pueden anotar parejas manuales (walk-ins) y

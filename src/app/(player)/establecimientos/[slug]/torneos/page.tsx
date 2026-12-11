@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { utcToLocal } from "@/lib/time/argentina";
+import { computeStandings } from "@/lib/tournament/groups";
 import { RegisterPairDialog } from "@/components/player/register-pair-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,12 +11,13 @@ import { Badge } from "@/components/ui/badge";
 const STATUS_LABEL: Record<string, string> = {
   open: "Inscripción abierta",
   closed: "Inscripción cerrada",
+  groups: "Fase de grupos",
   in_progress: "En curso",
   completed: "Finalizado",
   cancelled: "Cancelado",
 };
 
-type Pair = { id: string; captain_name: string; partner_name: string };
+type Pair = { id: string; captain_name: string; partner_name: string; group_id: string | null };
 
 function pairLabel(pair: Pair | undefined | null) {
   if (!pair) return null;
@@ -41,7 +43,7 @@ export default async function TorneosEstablecimientoPage({
 
   const { data: tournaments } = await supabase
     .from("tournaments")
-    .select("id,name,status,tournament_date,max_pairs,entry_fee")
+    .select("id,name,status,tournament_date,max_pairs,entry_fee,format")
     .eq("establishment_id", establishment.id)
     .neq("status", "draft")
     .order("created_at", { ascending: false });
@@ -51,18 +53,33 @@ export default async function TorneosEstablecimientoPage({
   const { data: pairs } = tournamentIds.length
     ? await supabase
         .from("tournament_pairs")
-        .select("id,tournament_id,captain_name,partner_name,status")
+        .select("id,tournament_id,captain_name,partner_name,status,group_id")
         .in("tournament_id", tournamentIds)
-    : { data: [] as { id: string; tournament_id: string; captain_name: string; partner_name: string; status: string }[] };
+    : { data: [] as (Pair & { tournament_id: string; status: string })[] };
+
+  const { data: groups } = tournamentIds.length
+    ? await supabase
+        .from("tournament_groups")
+        .select("id,tournament_id,name")
+        .in("tournament_id", tournamentIds)
+        .order("name", { ascending: true })
+    : { data: [] as { id: string; tournament_id: string; name: string }[] };
 
   const { data: matches } = tournamentIds.length
     ? await supabase
         .from("tournament_matches")
-        .select("id,tournament_id,round,match_number,pair_a_id,pair_b_id,winner_pair_id,is_bye,booking_id")
+        .select("id,tournament_id,round,match_number,pair_a_id,pair_b_id,winner_pair_id,is_bye,booking_id,phase,group_id,sets_a,sets_b")
         .in("tournament_id", tournamentIds)
         .order("round", { ascending: true })
         .order("match_number", { ascending: true })
-    : { data: [] as { id: string; tournament_id: string; round: number; match_number: number; pair_a_id: string | null; pair_b_id: string | null; winner_pair_id: string | null; is_bye: boolean; booking_id: string | null }[] };
+    : {
+        data: [] as {
+          id: string; tournament_id: string; round: number; match_number: number;
+          pair_a_id: string | null; pair_b_id: string | null; winner_pair_id: string | null;
+          is_bye: boolean; booking_id: string | null; phase: string; group_id: string | null;
+          sets_a: number | null; sets_b: number | null;
+        }[],
+      };
 
   const bookingIds = (matches ?? []).map((m) => m.booking_id).filter((v): v is string => !!v);
   const { data: bookings } = bookingIds.length
@@ -86,9 +103,12 @@ export default async function TorneosEstablecimientoPage({
 
       {(tournaments ?? []).map((t) => {
         const tournamentPairs = (pairs ?? []).filter((p) => p.tournament_id === t.id && p.status === "registered");
+        const tournamentGroups = (groups ?? []).filter((g) => g.tournament_id === t.id);
         const tournamentMatches = (matches ?? []).filter((m) => m.tournament_id === t.id);
-        const totalRounds = tournamentMatches.length
-          ? Math.max(...tournamentMatches.map((m) => m.round))
+        const knockoutMatches = tournamentMatches.filter((m) => m.phase === "knockout");
+        const groupMatches = tournamentMatches.filter((m) => m.phase === "group");
+        const totalRounds = knockoutMatches.length
+          ? Math.max(...knockoutMatches.map((m) => m.round))
           : 0;
 
         return (
@@ -114,19 +134,56 @@ export default async function TorneosEstablecimientoPage({
                 </div>
               )}
 
-              {t.status === "closed" && (
+              {t.status === "closed" && tournamentGroups.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                   Inscripción cerrada — a la espera de que se arme el cuadro.
                 </p>
               )}
 
+              {tournamentGroups.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  {tournamentGroups.map((g) => {
+                    const pairIds = tournamentPairs.filter((p) => p.group_id === g.id).map((p) => p.id);
+                    const gMatches = groupMatches
+                      .filter((m) => m.group_id === g.id)
+                      .map((m) => ({
+                        pairAId: m.pair_a_id,
+                        pairBId: m.pair_b_id,
+                        winnerPairId: m.winner_pair_id,
+                        setsA: m.sets_a,
+                        setsB: m.sets_b,
+                      }));
+                    const standings = computeStandings(pairIds, gMatches);
+
+                    return (
+                      <div key={g.id} className="flex flex-col gap-1.5 rounded-lg border px-3 py-2">
+                        <span className="text-xs font-semibold text-muted-foreground">{g.name}</span>
+                        {standings.map((row, i) => (
+                          <div key={row.pairId} className="flex items-center justify-between text-sm">
+                            <span>{i + 1}. {pairLabel(pairById.get(row.pairId))}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {row.wins}G · dif. sets {row.setDiff >= 0 ? "+" : ""}{row.setDiff}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
               {(t.status === "in_progress" || t.status === "completed") && totalRounds > 0 && (
                 <div className="flex flex-col gap-3">
                   {Array.from({ length: totalRounds }, (_, i) => i + 1).map((round) => {
-                    const roundMatches = tournamentMatches.filter((m) => m.round === round);
+                    const roundMatches = knockoutMatches.filter((m) => m.round === round);
                     const remaining = totalRounds - round + 1;
                     const roundLabel =
-                      remaining === 1 ? "Final" : remaining === 2 ? "Semifinal" : remaining === 3 ? "Cuartos de final" : `Ronda ${round}`;
+                      remaining === 1 ? "Final"
+                      : remaining === 2 ? "Semifinal"
+                      : remaining === 3 ? "Cuartos de final"
+                      : remaining === 4 ? "Octavos de final"
+                      : remaining === 5 ? "Dieciseisavos de final"
+                      : `Ronda ${round}`;
 
                     return (
                       <div key={round} className="flex flex-col gap-1.5">

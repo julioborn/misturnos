@@ -34,6 +34,18 @@ export default async function NuevoTorneoPage({
           <Input id="name" name="name" placeholder="Torneo de verano" required />
         </div>
         <div className="flex flex-col gap-1.5">
+          <Label htmlFor="format">Formato</Label>
+          <Select name="format" defaultValue="groups">
+            <SelectTrigger id="format" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="groups">Grupos + eliminación directa</SelectItem>
+              <SelectItem value="knockout">Eliminación directa</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="max_pairs">Tamaño del cuadro</Label>
           <Select name="max_pairs" defaultValue="8">
             <SelectTrigger id="max_pairs" className="w-full">

@@ -457,41 +457,83 @@ export type Database = {
         }
         Relationships: []
       }
+      tournament_groups: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          tournament_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          tournament_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_groups_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tournament_matches: {
         Row: {
           booking_id: string | null
+          group_id: string | null
           id: string
           is_bye: boolean
           match_number: number
           pair_a_id: string | null
           pair_b_id: string | null
+          phase: Database["public"]["Enums"]["tournament_match_phase"]
           round: number
           score: string | null
+          sets_a: number | null
+          sets_b: number | null
           tournament_id: string
           winner_pair_id: string | null
         }
         ComputedFields: never
         Insert: {
           booking_id?: string | null
+          group_id?: string | null
           id?: string
           is_bye?: boolean
           match_number: number
           pair_a_id?: string | null
           pair_b_id?: string | null
+          phase?: Database["public"]["Enums"]["tournament_match_phase"]
           round: number
           score?: string | null
+          sets_a?: number | null
+          sets_b?: number | null
           tournament_id: string
           winner_pair_id?: string | null
         }
         Update: {
           booking_id?: string | null
+          group_id?: string | null
           id?: string
           is_bye?: boolean
           match_number?: number
           pair_a_id?: string | null
           pair_b_id?: string | null
+          phase?: Database["public"]["Enums"]["tournament_match_phase"]
           round?: number
           score?: string | null
+          sets_a?: number | null
+          sets_b?: number | null
           tournament_id?: string
           winner_pair_id?: string | null
         }
@@ -501,6 +543,13 @@ export type Database = {
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tournament_matches_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "tournament_groups"
             referencedColumns: ["id"]
           },
           {
@@ -539,6 +588,7 @@ export type Database = {
           captain_phone: string | null
           captain_user_id: string | null
           created_at: string
+          group_id: string | null
           id: string
           partner_name: string
           partner_phone: string | null
@@ -552,6 +602,7 @@ export type Database = {
           captain_phone?: string | null
           captain_user_id?: string | null
           created_at?: string
+          group_id?: string | null
           id?: string
           partner_name: string
           partner_phone?: string | null
@@ -564,6 +615,7 @@ export type Database = {
           captain_phone?: string | null
           captain_user_id?: string | null
           created_at?: string
+          group_id?: string | null
           id?: string
           partner_name?: string
           partner_phone?: string | null
@@ -572,6 +624,13 @@ export type Database = {
           tournament_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tournament_pairs_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "tournament_groups"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tournament_pairs_tournament_id_fkey"
             columns: ["tournament_id"]
@@ -583,9 +642,11 @@ export type Database = {
       }
       tournaments: {
         Row: {
+          advance_per_group: number | null
           created_at: string
           entry_fee: number | null
           establishment_id: string
+          format: Database["public"]["Enums"]["tournament_format"]
           id: string
           max_pairs: number
           name: string
@@ -595,9 +656,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          advance_per_group?: number | null
           created_at?: string
           entry_fee?: number | null
           establishment_id: string
+          format?: Database["public"]["Enums"]["tournament_format"]
           id?: string
           max_pairs: number
           name: string
@@ -606,9 +669,11 @@ export type Database = {
           tournament_date?: string | null
         }
         Update: {
+          advance_per_group?: number | null
           created_at?: string
           entry_fee?: number | null
           establishment_id?: string
+          format?: Database["public"]["Enums"]["tournament_format"]
           id?: string
           max_pairs?: number
           name?: string
@@ -756,6 +821,8 @@ export type Database = {
         | "completed"
       member_role: "owner" | "staff"
       sport_type: "padel" | "futbol" | "basquet"
+      tournament_format: "knockout" | "groups"
+      tournament_match_phase: "group" | "knockout"
       tournament_status:
         | "draft"
         | "open"
@@ -763,6 +830,7 @@ export type Database = {
         | "in_progress"
         | "completed"
         | "cancelled"
+        | "groups"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -900,6 +968,8 @@ export const Constants = {
       ],
       member_role: ["owner", "staff"],
       sport_type: ["padel", "futbol", "basquet"],
+      tournament_format: ["knockout", "groups"],
+      tournament_match_phase: ["group", "knockout"],
       tournament_status: [
         "draft",
         "open",
@@ -907,6 +977,7 @@ export const Constants = {
         "in_progress",
         "completed",
         "cancelled",
+        "groups",
       ],
     },
   },
