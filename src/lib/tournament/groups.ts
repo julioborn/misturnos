@@ -2,6 +2,8 @@
 // directa. Lógica pura, sin acceso a la base — se prueba sola, igual que
 // bracket.ts.
 
+import { nextPowerOfTwo, seedOrder } from "./bracket";
+
 export function distributeGroups(pairIds: string[], numGroups: number): string[][] {
   if (numGroups < 1) throw new Error("Tiene que haber al menos 1 grupo");
   if (pairIds.length < numGroups * 2) {
@@ -88,19 +90,69 @@ export function computeStandings(pairIds: string[], matches: GroupMatchResult[])
   });
 }
 
-// Arma la lista ordenada de clasificados: todos los 1°s (en orden de grupo),
-// después todos los 2°s, etc. Este orden, pasado tal cual a buildBracket(),
-// evita que dos parejas del mismo grupo se crucen en primera ronda.
+// Arma la lista ordenada de clasificados (uno por número de seed, lista para
+// pasarle directo a buildBracket()) evitando que dos parejas del mismo grupo
+// se crucen en primera ronda. No alcanza con poner "todos los 1°s y después
+// todos los 2°s" — el enfrentamiento real de primera ronda depende de cómo
+// seedOrder() empareja los números de seed (p.ej. para una llave de 8 empareja
+// 1vs8, 4vs5, 2vs7, 3vs6), y esos pares no siempre separan limpiamente "1°s"
+// de "2°s" cuando la cantidad de grupos no es justo la mitad del tamaño de la
+// llave (p.ej. 3 grupos). Por eso se arma un hueco por cada par de seeds real
+// de primera ronda y se completa con un algoritmo goloso: en cada hueco se
+// usan las dos parejas de los grupos con más clasificados restantes, así
+// nunca se juntan dos del mismo grupo salvo que sea matemáticamente
+// imposible (un grupo concentra más clasificados que todos los demás juntos).
 export function buildGroupQualifiers(
   groupStandings: StandingRow[][],
   advancePerGroup: number,
 ): string[] {
-  const qualifiers: string[] = [];
-  for (let rank = 0; rank < advancePerGroup; rank++) {
-    for (const standings of groupStandings) {
-      const row = standings[rank];
-      if (row) qualifiers.push(row.pairId);
+  const queues = groupStandings.map((standings) => standings.slice(0, advancePerGroup).map((r) => r.pairId));
+  const n = queues.reduce((sum, q) => sum + q.length, 0);
+  if (n === 0) return [];
+
+  function takeFromLargestExcept(excludeGroup: number | null): string | null {
+    let best = -1;
+    for (let i = 0; i < queues.length; i++) {
+      if (queues[i].length === 0 || i === excludeGroup) continue;
+      if (best === -1 || queues[i].length > queues[best].length) best = i;
     }
+    return best === -1 ? null : (queues[best].shift() ?? null);
+  }
+
+  const groupIndexByPairId = new Map<string, number>();
+  groupStandings.forEach((standings, i) =>
+    standings.slice(0, advancePerGroup).forEach((r) => groupIndexByPairId.set(r.pairId, i)),
+  );
+
+  const size = nextPowerOfTwo(n);
+  const order = seedOrder(size);
+  const seedPairs: [number, number][] = [];
+  for (let i = 0; i < order.length; i += 2) seedPairs.push([order[i], order[i + 1]]);
+
+  const realPairs = seedPairs.filter(([a, b]) => a <= n && b <= n);
+  const byePairs = seedPairs.filter(([a, b]) => (a <= n) !== (b <= n));
+
+  const assignment = new Map<number, string>();
+
+  for (const [seedA, seedB] of realPairs) {
+    const first = takeFromLargestExcept(null);
+    if (!first) continue;
+    const firstGroup = groupIndexByPairId.get(first)!;
+    const second = takeFromLargestExcept(firstGroup) ?? takeFromLargestExcept(null);
+    assignment.set(seedA, first);
+    if (second) assignment.set(seedB, second);
+  }
+
+  for (const [seedA, seedB] of byePairs) {
+    const realSeed = seedA <= n ? seedA : seedB;
+    const entry = takeFromLargestExcept(null);
+    if (entry) assignment.set(realSeed, entry);
+  }
+
+  const qualifiers: string[] = [];
+  for (let seed = 1; seed <= n; seed++) {
+    const pairId = assignment.get(seed);
+    if (pairId) qualifiers.push(pairId);
   }
   return qualifiers;
 }

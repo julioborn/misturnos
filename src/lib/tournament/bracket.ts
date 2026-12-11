@@ -11,7 +11,7 @@ export type BracketMatch = {
   isBye: boolean;
 };
 
-function nextPowerOfTwo(n: number): number {
+export function nextPowerOfTwo(n: number): number {
   let p = 1;
   while (p < n) p *= 2;
   return p;
@@ -21,8 +21,10 @@ function nextPowerOfTwo(n: number): number {
 // en la primera ronda enfrenta 1vs8, 4vs5, 2vs7, 3vs6. Los seeds que no
 // existen (> cantidad real de parejas) terminan siempre en esta posición
 // enfrentando a un seed real, nunca a otro hueco — por eso no hace falta
-// lógica especial para "dos byes juntos".
-function seedOrder(size: number): number[] {
+// lógica especial para "dos byes juntos". Exportada para que
+// src/lib/tournament/groups.ts pueda calcular, sin duplicar esta lógica,
+// qué pares de seed van a enfrentarse en la primera ronda.
+export function seedOrder(size: number): number[] {
   if (size === 1) return [1];
   const prev = seedOrder(size / 2);
   const result: number[] = [];
