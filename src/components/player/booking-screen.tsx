@@ -129,11 +129,11 @@ export function BookingScreen({
             >
               <span className="text-[15px] font-semibold">{c.name}</span>
               {subtitle && (
-                <span className={cn("text-[11px]", isSelected ? "text-white/70" : "text-[#636366]")}>
+                <span className={cn("text-[13px]", isSelected ? "text-white/70" : "text-[#636366]")}>
                   {subtitle}
                 </span>
               )}
-              <span className={cn("text-[11px] font-medium", isSelected ? "text-white/70" : "text-[#636366]")}>
+              <span className={cn("text-[13px] font-medium", isSelected ? "text-white/70" : "text-[#636366]")}>
                 desde ${formatPrice(c.default_price)}
               </span>
             </button>

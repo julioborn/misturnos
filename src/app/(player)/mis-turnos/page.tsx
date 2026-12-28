@@ -25,7 +25,15 @@ const STATUS_LABEL: Record<string, string> = {
   blocked: "Bloqueado",
 };
 
-function BookingCard({ booking, showCancel }: { booking: Row; showCancel: boolean }) {
+function BookingCard({
+  booking,
+  showCancel,
+  cancelBlockedMessage,
+}: {
+  booking: Row;
+  showCancel: boolean;
+  cancelBlockedMessage?: string;
+}) {
   const { date, time } = utcToLocal(new Date(booking.starts_at));
   const endTime = utcToLocal(new Date(booking.ends_at)).time;
 
@@ -45,7 +53,13 @@ function BookingCard({ booking, showCancel }: { booking: Row; showCancel: boolea
           <Badge variant={booking.status === "confirmed" ? "default" : "secondary"} className="h-7 px-3 text-sm">
             {STATUS_LABEL[booking.status] ?? booking.status}
           </Badge>
-          {showCancel && <CancelarButton bookingId={booking.id} />}
+          {showCancel ? (
+            <CancelarButton bookingId={booking.id} />
+          ) : (
+            cancelBlockedMessage && (
+              <span className="text-right text-sm text-muted-foreground">{cancelBlockedMessage}</span>
+            )
+          )}
         </div>
       </CardContent>
     </Card>
@@ -105,9 +119,20 @@ export default async function MisTurnosPage() {
 
         <TabsContent value="proximos" className="flex flex-col gap-3">
           {upcoming.map((b) => {
-            const cutoffMs = (b.establishments?.cancel_hours_before ?? 0) * 60 * 60 * 1000;
+            const cancelHoursBefore = b.establishments?.cancel_hours_before ?? 0;
+            const cutoffMs = cancelHoursBefore * 60 * 60 * 1000;
             const canCancel = bypassesCutoff(b.establishment_id) || new Date(b.starts_at).getTime() - cutoffMs > now;
-            return <BookingCard key={b.id} booking={b} showCancel={canCancel} />;
+            const cancelBlockedMessage = canCancel
+              ? undefined
+              : `Ya no se puede cancelar (hasta ${cancelHoursBefore} hs antes)`;
+            return (
+              <BookingCard
+                key={b.id}
+                booking={b}
+                showCancel={canCancel}
+                cancelBlockedMessage={cancelBlockedMessage}
+              />
+            );
           })}
           {upcoming.length === 0 && (
             <p className="py-10 text-center text-base text-muted-foreground">No tenés turnos próximos.</p>

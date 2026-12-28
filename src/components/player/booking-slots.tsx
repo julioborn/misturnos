@@ -58,7 +58,9 @@ export function BookingSlots({
       if (error) {
         toast.error(error);
       } else {
-        toast.success("¡Turno reservado!");
+        toast.success(`¡Turno reservado! ${dateLabel} a las ${selected.startTime} hs en ${courtName}`, {
+          duration: 6000,
+        });
         setSheetOpen(false);
         setSelected(null);
         router.refresh();
@@ -97,7 +99,7 @@ export function BookingSlots({
                 <span className="text-[18px] font-bold [font-variant-numeric:tabular-nums]">
                   {slot.startTime}
                 </span>
-                {!slot.isFree && <span className="text-[11px] font-medium">Ocupado</span>}
+                {!slot.isFree && <span className="text-[13px] font-medium">Ocupado</span>}
               </span>
               {isSelected && <Check className="size-4 shrink-0" />}
             </button>

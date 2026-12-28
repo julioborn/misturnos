@@ -26,12 +26,21 @@ export default async function EstablishmentPage({
 
   if (!establishment) notFound();
 
-  const { data: courts } = await supabase
-    .from("courts")
-    .select("id,name,sport,variant,default_price")
-    .eq("establishment_id", establishment.id)
-    .eq("active", true)
-    .order("sort_order");
+  // Independientes entre sí (solo dependen de establishment.id) — en paralelo
+  // para no sumar una ida y vuelta extra al tiempo de carga de la pantalla.
+  const [{ data: courts }, { count: tournamentCount }] = await Promise.all([
+    supabase
+      .from("courts")
+      .select("id,name,sport,variant,default_price")
+      .eq("establishment_id", establishment.id)
+      .eq("active", true)
+      .order("sort_order"),
+    supabase
+      .from("tournaments")
+      .select("id", { count: "exact", head: true })
+      .eq("establishment_id", establishment.id)
+      .neq("status", "draft"),
+  ]);
 
   if (!courts || courts.length === 0) {
     return (
@@ -47,12 +56,6 @@ export default async function EstablishmentPage({
   const slots = await fetchAvailability(courtId, date);
 
   const image = establishment.photos?.[0] ?? establishment.logo_url ?? null;
-
-  const { count: tournamentCount } = await supabase
-    .from("tournaments")
-    .select("id", { count: "exact", head: true })
-    .eq("establishment_id", establishment.id)
-    .neq("status", "draft");
 
   return (
     <div

@@ -57,7 +57,7 @@ export function WeekStrip({
                 key={d.date}
                 className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-[#F2F2F7] text-[#C7C7CC]"
               >
-                <span className="text-[11px] font-medium">{d.dayAbbrev}</span>
+                <span className="text-[13px] font-medium">{d.dayAbbrev}</span>
                 <span className="text-[15px] font-semibold [font-variant-numeric:tabular-nums]">
                   {d.dayNumber}
                 </span>
@@ -74,7 +74,7 @@ export function WeekStrip({
                     : "bg-[#F2F2F7] text-[#111111] active:bg-[#E5E5EA]",
                 )}
               >
-                <span className="text-[11px] font-medium">{d.dayAbbrev}</span>
+                <span className="text-[13px] font-medium">{d.dayAbbrev}</span>
                 <span className="text-[15px] font-semibold [font-variant-numeric:tabular-nums]">
                   {d.dayNumber}
                 </span>
